@@ -17,7 +17,7 @@ def test_basic_and_persistence(tmp_path):
     restarted = KVEngine(db_file)
     assert restarted.execute_line("GET name")[0] == "DevAyu"
     assert restarted.execute_line("DEL name")[0] == "1"
-    assert restarted.execute_line("GET name")[0] == "(nil)"
+    assert restarted.execute_line("GET name")[0] == ""
 
 
 def test_multi_range_and_counters(tmp_path):
@@ -25,7 +25,7 @@ def test_multi_range_and_counters(tmp_path):
     db = KVEngine(db_file)
     assert db.execute_line("MSET b 2 a 1 c 3")[0] == "OK"
     assert db.execute_line("MGET a c z")[0] == "1\n3\n(nil)"
-    assert db.execute_line("RANGE a b")[0] == "a: 1\nb: 2"
+    assert db.execute_line("RANGE a b")[0] == "a\nb\nEND"
 
     assert db.execute_line("INCR views")[0] == "1"
     assert db.execute_line("INCR views")[0] == "2"
@@ -40,7 +40,7 @@ def test_ttl_and_transactions(tmp_path):
     assert db.execute_line("EXPIRE temp 1")[0] == "1"
     assert int(db.execute_line("TTL temp")[0]) >= 0
     time.sleep(1.05)
-    assert db.execute_line("GET temp")[0] == "(nil)"
+    assert db.execute_line("GET temp")[0] == ""
     assert db.execute_line("TTL temp")[0] == "-2"
 
     db.execute_line("SET x 10")
@@ -95,7 +95,7 @@ def test_subprocess_cli_persistence_and_lpop(tmp_path):
         check=True,
     ).stdout
     assert (work_dir / "data.db").exists()
-    assert out1.splitlines() == ["OK", "OK", "(nil)", "1", "1", "2", "a", "OK"]
+    assert out1.splitlines() == ["OK", "OK", "", "1", "1", "2", "a", "OK"]
 
     out2 = subprocess.run(
         [sys.executable, "main.py"],

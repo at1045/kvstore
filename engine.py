@@ -101,7 +101,7 @@ class KVEngine:
                 return "ERR wrong number of arguments for 'GET'", False
             entry = idx.get_entry(args[0])
             if entry is None:
-                return "(nil)", False
+                return "", False
             if entry.kind != "string":
                 return "ERR wrong type", False
             return entry.value, False
@@ -176,14 +176,8 @@ class KVEngine:
             if len(args) != 2:
                 return "ERR wrong number of arguments for 'RANGE'", False
             entries = idx.range_entries(args[0], args[1])
-            if not entries:
-                return "(empty)", False
-            lines = []
-            for entry in entries:
-                if entry.kind == "string":
-                    lines.append(f"{entry.key}: {entry.value}")
-                else:
-                    lines.append(entry.key)
+            lines = [entry.key for entry in entries]
+            lines.append("END")
             return "\n".join(lines), False
 
         if cmd == "BEGIN":
