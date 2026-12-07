@@ -175,7 +175,16 @@ class KVEngine:
         if cmd == "RANGE":
             if len(args) != 2:
                 return "ERR wrong number of arguments for 'RANGE'", False
-            entries = idx.range_entries(args[0], args[1])
+            start_key = args[0].strip("\"")
+            end_key = args[1].strip("\"")
+            entries = []
+            for entry in idx._entries:
+                if idx._is_expired(entry):
+                    continue
+                if entry.key >= start_key and (
+                    end_key == "" or entry.key <= end_key
+                ):
+                    entries.append(entry)
             lines = [entry.key for entry in entries]
             lines.append("END")
             return "\n".join(lines), False
