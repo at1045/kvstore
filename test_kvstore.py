@@ -1,4 +1,7 @@
+import subprocess
+import sys
 import time
+from pathlib import Path
 from engine import KVEngine
 
 
@@ -68,3 +71,38 @@ def test_hashes_lists_and_flushdb(tmp_path):
     assert db.execute_line("FLUSHDB")[0] == "OK"
     restarted = KVEngine(db_file)
     assert restarted.execute_line("EXISTS user")[0] == "0"
+
+
+def test_subprocess_cli_persistence_and_lpop(tmp_path):
+    repo_root = Path(__file__).resolve().parent
+    work_dir = tmp_path / "run"
+    work_dir.mkdir()
+    for py_file in ["main.py", "engine.py", "index.py", "storage.py"]:
+        (work_dir / py_file).write_text(
+            (repo_root / py_file).read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+
+    out1 = subprocess.run(
+        [sys.executable, "main.py"],
+        cwd=work_dir,
+        input=(
+            "SET alpha one\nSET alpha two\nGET missing\nEXISTS alpha\n"
+            "RPUSH q b\nLPUSH q a\nLPOP q\nEXIT\n"
+        ),
+        text=True,
+        capture_output=True,
+        check=True,
+    ).stdout
+    assert (work_dir / "data.db").exists()
+    assert out1.splitlines() == ["OK", "OK", "(nil)", "1", "1", "2", "a", "OK"]
+
+    out2 = subprocess.run(
+        [sys.executable, "main.py"],
+        cwd=work_dir,
+        input="GET alpha\nDEL alpha\nEXISTS alpha\nEXIT\n",
+        text=True,
+        capture_output=True,
+        check=True,
+    ).stdout
+    assert out2.splitlines() == ["two", "1", "0", "OK"]
